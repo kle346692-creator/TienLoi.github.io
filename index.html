@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bộ công cụ kỹ sư cơ khí</title>
+<meta name="claude:search" content="Bộ công cụ tính toán cho kỹ sư cơ khí bằng tiếng Việt: tính khối lượng phôi và chi phí vật liệu, báo giá gia công, mô-men siết bulông và chế độ cắt. Người dùng nhập kích thước, vật liệu, công đoạn và nhận kết quả ngay, có hình mặt cắt kiểu bản vẽ kỹ thuật. Giống một máy tính kỹ thuật hay phần mềm báo giá xưởng cơ khí.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecee);--mut:light-dark(#5b6268,#9aa6ab);--line:light-dark(#d9dee1,#26343a);--card:light-dark(#f4f7f8,#142024);--ac:light-dark(#0b5d63,#5cc2c8);--ac2:light-dark(#e3f1f1,#123236);--warn:light-dark(#c1121f,#ff7b84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:var(--bg);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ac)}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.note{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ac);color:#fff;padding-block:28px 0}
+header h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+header p{margin:10px 0 20px;max-width:60ch;opacity:.9}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:600;opacity:.85}
+nav a[aria-current=page]{background:var(--bg);color:var(--ac);opacity:1}
+</style>
+<header class="band"><div class="wrap">
+<h1>Bộ công cụ kỹ sư cơ khí</h1>
+<p>Tính nhanh khối lượng phôi, báo giá gia công, mô-men siết bulông và chế độ cắt. Dữ liệu bạn nhập được giữ lại trên trình duyệt này.</p>
+<nav id="nav">
+<a href="#kl">Khối lượng phôi</a><a href="#bao-gia">Báo giá gia công</a><a href="#bu-long">Siết bulông</a><a href="#che-do-cat">Chế độ cắt</a>
+</nav>
+</div></header>
+
+<style>
+main{padding-block:28px 48px}
+section[data-tab]{display:none}section[data-tab].on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:12px;padding:20px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.f .full{grid-column:1/-1}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.big div{border-top:2px solid var(--ac);padding-top:8px}
+.big b{display:block;font-size:clamp(22px,3vw,30px);font-weight:800;color:var(--ac);line-height:1.1}
+.big span{font-size:13px;color:var(--mut)}
+.big .main b{font-size:clamp(28px,4vw,40px)}
+.big .main{grid-column:1/-1}
+svg.sec{width:100%;max-width:300px;display:block;margin:0 auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+</style>
+<main class="band"><div class="wrap">
+
+<section data-tab="kl">
+<div class="grid">
+<div class="card">
+<h2>Khối lượng phôi</h2>
+<p class="note">Khối lượng = diện tích mặt cắt × chiều dài × khối lượng riêng.</p>
+<div class="f">
+<div><label for="k-mat">Vật liệu</label><select id="k-mat"></select></div>
+<div><label for="k-shape">Hình dạng</label><select id="k-shape"></select></div>
+<div><label for="k-a" id="l-a">A (mm)</label><input id="k-a" inputmode="decimal" value="50"></div>
+<div id="w-b"><label for="k-b" id="l-b">B (mm)</label><input id="k-b" inputmode="decimal" value="5"></div>
+<div id="w-c"><label for="k-c" id="l-c">C (mm)</label><input id="k-c" inputmode="decimal" value="3"></div>
+<div><label for="k-l">Chiều dài L (mm)</label><input id="k-l" inputmode="decimal" value="300"></div>
+<div><label for="k-q">Số lượng</label><input id="k-q" inputmode="numeric" value="10"></div>
+<div><label for="k-p">Đơn giá vật liệu (đ/kg)</label><input id="k-p" inputmode="numeric"></div>
+<div><label for="k-h">Hao hụt phôi (%)</label><input id="k-h" inputmode="decimal" value="5"></div>
+</div>
+<p class="note">Đơn giá điền sẵn là giá ví dụ, hãy sửa theo báo giá thực tế.</p>
+</div>
+<div>
+<svg class="sec" id="k-svg" viewBox="0 0 240 220" aria-label="Mặt cắt phôi"></svg>
+<div class="big">
+<div class="main"><b id="r-tot">–</b><span>Tổng chi phí vật liệu (đã cộng hao hụt)</span></div>
+<div><b id="r-one">–</b><span>Khối lượng 1 chiếc</span></div>
+<div><b id="r-all">–</b><span>Tổng khối lượng</span></div>
+<div><b id="r-m">–</b><span>Khối lượng mỗi mét</span></div>
+<div><b id="r-area">–</b><span>Diện tích mặt cắt</span></div>
+</div>
+<div class="row"><button id="k-send">Dùng cho báo giá →</button></div>
+</div>
+</div>
+</section>
+
+<style>
+.ops{width:100%;border-collapse:collapse;margin-top:8px}
+.ops th{font-size:13px;color:var(--mut);text-align:left;font-weight:600;padding:4px}
+.ops td{padding:4px;vertical-align:middle}
+.ops td:last-child{width:52px}
+.ops button{padding:0;width:44px;background:transparent;color:var(--warn);border-color:var(--line)}
+.bars div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bars i{display:block;height:14px;background:var(--ac);border-radius:3px}
+.bars em{font-style:normal;text-align:right}
+</style>
+<section data-tab="bao-gia">
+<div class="grid">
+<div class="card">
+<h2>Báo giá gia công</h2>
+<p class="note">Giá vốn = vật liệu + giờ máy + gá đặt + xử lý + chi phí khác. Giá bán cộng thêm lợi nhuận.</p>
+<div class="f">
+<div class="full"><label for="b-name">Tên chi tiết</label><input id="b-name" value="Trục dẫn Ø50×300"></div>
+<div><label for="b-q">Số lượng</label><input id="b-q" inputmode="numeric" value="10"></div>
+<div><label for="b-mat">Vật liệu / chiếc (đ)</label><input id="b-mat" inputmode="numeric" value="106800"></div>
+</div>
+<table class="ops stack"><thead><tr><th>Công đoạn</th><th>Phút / chiếc</th><th>Đơn giá (đ/giờ)</th><th></th></tr></thead><tbody id="ops"></tbody></table>
+<div class="row"><button class="ghost" id="b-add">+ Thêm công đoạn</button></div>
+<div class="f" style="margin-top:16px">
+<div><label for="b-st">Gá đặt cả lô (giờ)</label><input id="b-st" inputmode="decimal" value="1.5"></div>
+<div><label for="b-sr">Đơn giá gá đặt (đ/giờ)</label><input id="b-sr" inputmode="numeric" value="250000"></div>
+<div><label for="b-tr">Nhiệt luyện, xi mạ / chiếc (đ)</label><input id="b-tr" inputmode="numeric" value="30000"></div>
+<div><label for="b-ot">Chi phí khác / chiếc (đ)</label><input id="b-ot" inputmode="numeric" value="10000"></div>
+<div><label for="b-pr">Lợi nhuận (%)</label><input id="b-pr" inputmode="decimal" value="20"></div>
+<div><label for="b-vat">Thuế VAT (%)</label><input id="b-vat" inputmode="decimal" value="10"></div>
+</div>
+<p class="note">Công đoạn, thời gian và đơn giá giờ máy là số ví dụ. Hãy thay bằng số của xưởng bạn.</p>
+</div>
+<div>
+<div class="big">
+<div class="main"><b id="q-tot">–</b><span>Tổng tiền thanh toán (đã gồm VAT)</span></div>
+<div><b id="q-unit">–</b><span>Giá bán / chiếc (chưa VAT)</span></div>
+<div><b id="q-cost">–</b><span>Giá vốn / chiếc</span></div>
+<div><b id="q-sub">–</b><span>Thành tiền chưa VAT</span></div>
+<div><b id="q-vat">–</b><span>Tiền VAT</span></div>
+</div>
+<h3 style="font-size:18px;margin:20px 0 8px">Cơ cấu giá bán mỗi chiếc</h3>
+<div class="bars" id="q-bars"></div>
+<div class="row"><button id="b-copy">Sao chép báo giá</button><span class="note" id="b-msg" aria-live="polite"></span></div>
+</div>
+</div>
+</section>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr.on td{background:var(--ac2);font-weight:700}
+</style>
+<section data-tab="bu-long">
+<div class="grid">
+<div class="card">
+<h2>Mô-men siết bulông</h2>
+<p class="note">Lực kẹp F = 75% × ứng suất thử × diện tích ứng suất. Mô-men T = K × F × d.</p>
+<div class="f">
+<div><label for="t-d">Cỡ ren (bước thô)</label><select id="t-d"></select></div>
+<div><label for="t-g">Cấp bền</label><select id="t-g"><option>8.8</option><option>10.9</option><option>12.9</option></select></div>
+<div class="full"><label for="t-k">Tình trạng bề mặt ren (hệ số K)</label><select id="t-k">
+<option value="0.2">Khô, mạ kẽm thường (K = 0,20)</option>
+<option value="0.15" selected>Có dầu nhẹ (K = 0,15)</option>
+<option value="0.12">Bôi mỡ MoS₂ (K = 0,12)</option></select></div>
+<div><label for="t-pct">Mức tải so với tải thử (%)</label><input id="t-pct" inputmode="decimal" value="75"></div>
+</div>
+<p class="note">Giá trị tham khảo theo ISO 898-1. Với mối ghép quan trọng, ưu tiên thông số của nhà sản xuất bulông.</p>
+</div>
+<div>
+<div class="big">
+<div class="main"><b id="t-T">–</b><span>Mô-men siết khuyến nghị</span></div>
+<div><b id="t-F">–</b><span>Lực kẹp trước</span></div>
+<div><b id="t-drill">–</b><span>Mũi khoan mồi taro</span></div>
+</div>
+<div class="scroll"><table class="tbl" id="t-tbl"></table></div>
+</div>
+</div>
+</section>
+
+<section data-tab="che-do-cat">
+<div class="grid">
+<div class="card">
+<h2>Chế độ cắt</h2>
+<p class="note">n = 1000 × Vc ÷ (π × D). Tiện, khoan: Vf = n × f. Phay: Vf = n × fz × z.</p>
+<div class="f">
+<div class="full"><label for="c-op">Phương pháp</label><select id="c-op"><option value="t">Tiện</option><option value="p">Phay</option><option value="k">Khoan</option></select></div>
+<div class="full"><label for="c-mat">Vật liệu phôi (dao hợp kim)</label><select id="c-mat"></select></div>
+<div><label for="c-d" id="l-cd">Đường kính D (mm)</label><input id="c-d" inputmode="decimal" value="50"></div>
+<div><label for="c-vc">Tốc độ cắt Vc (m/phút)</label><input id="c-vc" inputmode="decimal" value="180"></div>
+<div><label for="c-f" id="l-cf">Bước tiến f (mm/vòng)</label><input id="c-f" inputmode="decimal" value="0.2"></div>
+<div id="w-z"><label for="c-z">Số răng dao z</label><input id="c-z" inputmode="numeric" value="4"></div>
+<div><label for="c-len">Chiều dài cắt (mm)</label><input id="c-len" inputmode="decimal" value="300"></div>
+<div><label for="c-max">Tốc độ tối đa của máy (vòng/phút)</label><input id="c-max" inputmode="numeric" value="4000"></div>
+</div>
+<p class="note">Vc và bước tiến gợi ý là điểm khởi đầu tham khảo cho dao hợp kim. Hãy theo catalogue của hãng dao bạn dùng.</p>
+</div>
+<div>
+<div class="big">
+<div class="main"><b id="c-n">–</b><span>Tốc độ trục chính</span></div>
+<div><b id="c-vf">–</b><span>Tốc độ tiến dao</span></div>
+<div><b id="c-t">–</b><span>Thời gian một lượt cắt</span></div>
+</div>
+<p class="note" id="c-warn" style="color:var(--warn)"></p>
+</div>
+</div>
+</section>
+
+</div></main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const v=i=>{const x=parseFloat(String($(i).value).replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:0};
+const fmt=(x,d=0)=>isFinite(x)?x.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const vnd=x=>fmt(Math.round(x))+' đ';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const MATS=[["Thép C45",7.85,22000],["Thép CT3 / SS400",7.85,19000],["Thép SKD11",7.70,120000],["Inox 304",7.93,65000],["Inox 316",7.98,85000],["Nhôm 6061",2.70,95000],["Nhôm 5052",2.68,90000],["Đồng thau",8.50,230000],["Đồng đỏ",8.96,280000],["Gang xám",7.20,25000],["Titan Gr2",4.51,900000],["Nhựa POM",1.41,120000],["Nhựa PA6",1.14,110000]];
+const SH=[
+ {n:"Thanh tròn đặc",l:["Đường kính D"],a:(A)=>Math.PI/4*A*A},
+ {n:"Ống tròn",l:["Đường kính ngoài D","Độ dày thành t"],a:(A,B)=>Math.PI/4*(A*A-Math.max(A-2*B,0)**2)},
+ {n:"Thanh vuông đặc",l:["Cạnh a"],a:(A)=>A*A},
+ {n:"Tấm / thanh chữ nhật",l:["Chiều rộng","Chiều dày"],a:(A,B)=>A*B},
+ {n:"Thanh lục giác",l:["Cạnh đối cạnh S"],a:(A)=>Math.sqrt(3)/2*A*A},
+ {n:"Hộp / ống chữ nhật",l:["Rộng ngoài","Cao ngoài","Độ dày thành t"],a:(A,B,C)=>A*B-Math.max(A-2*C,0)*Math.max(B-2*C,0)}];
+const BOLT=[["M6",6,1,20.1],["M8",8,1.25,36.6],["M10",10,1.5,58],["M12",12,1.75,84.3],["M14",14,2,115],["M16",16,2,157],["M20",20,2.5,245],["M24",24,3,353],["M30",30,3.5,561]];
+const proof=(g,d)=>g==="8.8"?(d<=16?580:600):g==="10.9"?830:970;
+const CUT=[["Thép C45 / CT3",180,0.2,0.1],["Thép hợp kim đã tôi",90,0.12,0.06],["Inox 304",120,0.15,0.08],["Gang xám",150,0.25,0.12],["Nhôm",400,0.25,0.12],["Đồng thau",250,0.2,0.1]];
+
+$('k-mat').innerHTML=MATS.map((m,i)=>`<option value="${i}">${m[0]}</option>`).join('');
+$('k-shape').innerHTML=SH.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('');
+$('t-d').innerHTML=BOLT.map((b,i)=>`<option value="${i}"${b[0]==="M12"?' selected':''}>${b[0]} × ${String(b[2]).replace('.',',')}</option>`).join('');
+$('c-mat').innerHTML=CUT.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');
+$('k-p').value=MATS[0][2];
+
+let S={f:{},ops:[["Tiện CNC",12,250000],["Phay CNC",8,350000],["Khoan, taro",3,200000]]};
+
+/* ---------- khoi luong ---------- */
+const dim=(x1,y1,x2,y2,t,tx,ty)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ac)" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${tx}" y="${ty}" fill="var(--ac)" font-size="15" font-weight="700" text-anchor="middle">${t}</text>`;
+function drawSec(i,A,B,C){
+ const hatch=`<defs><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--mut)" stroke-width="1.2"/></pattern><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9z" fill="var(--ac)"/></marker></defs>`;
+ const st='fill="url(#h)" stroke="var(--ink)" stroke-width="2.5" fill-rule="evenodd"';
+ let g='';const cx=120,cy=100;
+ if(i===0){g=`<circle cx="${cx}" cy="${cy}" r="70" ${st}/>`+`<line x1="40" y1="${cy}" x2="200" y2="${cy}" stroke="var(--mut)" stroke-dasharray="10 3 2 3"/><line x1="${cx}" y1="20" x2="${cx}" y2="180" stroke="var(--mut)" stroke-dasharray="10 3 2 3"/>`+dim(50,200,190,200,'A',cx,194)}
+ if(i===1){const r=70,ri=Math.max(8,Math.min(62,r*(1-2*B/(A||1))));g=`<path d="M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0zM${cx-ri} ${cy}a${ri} ${ri} 0 1 0 ${2*ri} 0a${ri} ${ri} 0 1 0 ${-2*ri} 0z" ${st}/>`+dim(50,200,190,200,'A',cx,194)+dim(cx+ri,cy,cx+r,cy,'B',cx+(r+ri)/2,cy-8)}
+ if(i===2){g=`<rect x="50" y="30" width="140" height="140" ${st}/>`+dim(50,200,190,200,'A',cx,194)}
+ if(i===3){const h=Math.max(16,Math.min(140,140*B/(A||1)));g=`<rect x="50" y="${cy-h/2}" width="140" height="${h}" ${st}/>`+dim(50,200,190,200,'A',cx,194)+dim(210,cy-h/2,210,cy+h/2,'B',225,cy+5)}
+ if(i===4){const R=75,s=R*Math.sqrt(3)/2;const p=[0,1,2,3,4,5].map(k=>[cx+R*Math.cos(Math.PI/3*k),cy+R*Math.sin(Math.PI/3*k)].map(n=>n.toFixed(1)).join(',')).join(' ');g=`<polygon points="${p}" ${st}/>`+dim(222,cy-s,222,cy+s,'A',234,cy+5)}
+ if(i===5){const h=Math.max(30,Math.min(140,140*B/(A||1))),t=Math.max(5,Math.min(h/2-6,140*C/(A||1)));g=`<path d="M50 ${cy-h/2}h140v${h}h-140zM${50+t} ${cy-h/2+t}v${h-2*t}h${140-2*t}v${-(h-2*t)}z" ${st}/>`+dim(50,200,190,200,'A',cx,194)+dim(210,cy-h/2,210,cy+h/2,'B',225,cy+5)+dim(50,cy,50+t,cy,'C',50+t+14,cy-6)}
+ $('k-svg').innerHTML=hatch+g;
+}
+let lastMat=0;
+function kl(){
+ const si=+$('k-shape').value,s=SH[si],m=MATS[+$('k-mat').value];
+ ['a','b','c'].forEach((k,j)=>{const w=j?$('w-'+k):null;if(w)w.style.display=s.l[j]?'':'none';if(s.l[j])$('l-'+k).textContent=`${'ABC'[j]}: ${s.l[j]} (mm)`});
+ const A=v('k-a'),B=v('k-b'),C=v('k-c'),L=v('k-l'),Q=v('k-q'),P=v('k-p'),H=v('k-h');
+ const ar=s.a(A,B,C),one=ar*L*m[1]/1e6,all=one*Q,cost=all*P*(1+H/100);
+ $('r-area').textContent=fmt(ar,1)+' mm²';$('r-m').textContent=fmt(ar*m[1]/1000,3)+' kg/m';
+ $('r-one').textContent=fmt(one,3)+' kg';$('r-all').textContent=fmt(all,2)+' kg';$('r-tot').textContent=vnd(cost);
+ drawSec(si,A,B,C);
+ return Q?cost/Q:0;
+}
+$('k-mat').addEventListener('change',()=>{$('k-p').value=MATS[+$('k-mat').value][2]});
+$('k-send').addEventListener('click',()=>{const per=kl();$('b-mat').value=Math.round(per);$('b-q').value=v('k-q');const s=SH[+$('k-shape').value];$('b-name').value=`${s.n} ${MATS[+$('k-mat').value][0]}, L=${v('k-l')} mm`;save();location.hash='bao-gia'});
+
+/* ---------- bao gia ---------- */
+function drawOps(){
+ $('ops').innerHTML=S.ops.map((o,i)=>`<tr><td><input aria-label="Công đoạn" data-o="${i}" data-k="0" value="${esc(o[0])}"></td><td><input aria-label="Phút mỗi chiếc" inputmode="decimal" data-o="${i}" data-k="1" value="${esc(o[1])}"></td><td><input aria-label="Đơn giá đồng mỗi giờ" inputmode="numeric" data-o="${i}" data-k="2" value="${esc(o[2])}"></td><td><button aria-label="Xoá công đoạn" data-del="${i}">✕</button></td></tr>`).join('');
+}
+$('ops').addEventListener('input',e=>{const t=e.target;if(t.dataset.o==null)return;S.ops[+t.dataset.o][+t.dataset.k]=t.value;run()});
+$('ops').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;S.ops.splice(+d.dataset.del,1);drawOps();run()});
+$('b-add').addEventListener('click',()=>{S.ops.push(["Công đoạn mới",5,250000]);drawOps();run()});
+const pn=x=>{const n=parseFloat(String(x).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0};
+let Q={};
+function bq(){
+ const q=Math.max(v('b-q'),1),mat=v('b-mat');
+ const mach=S.ops.reduce((s,o)=>s+pn(o[1])/60*pn(o[2]),0);
+ const setup=v('b-st')*v('b-sr')/q,tr=v('b-tr'),ot=v('b-ot');
+ const cost=mat+mach+setup+tr+ot,profit=cost*v('b-pr')/100,unit=cost+profit,sub=unit*q,vat=sub*v('b-vat')/100;
+ Q={q,mat,mach,setup,tr,ot,cost,profit,unit,sub,vat,tot:sub+vat};
+ $('q-tot').textContent=vnd(Q.tot);$('q-unit').textContent=vnd(unit);$('q-cost').textContent=vnd(cost);$('q-sub').textContent=vnd(sub);$('q-vat').textContent=vnd(vat);
+ const parts=[["Vật liệu",mat],["Giờ máy",mach],["Gá đặt",setup],["Xử lý bề mặt",tr],["Chi phí khác",ot],["Lợi nhuận",profit]];
+ $('q-bars').innerHTML=parts.map(p=>`<div><span>${p[0]}</span><i style="width:${unit>0?Math.max(0,p[1]/unit*100):0}%"></i><em>${vnd(p[1])}</em></div>`).join('');
+}
+$('b-copy').addEventListener('click',async()=>{
+ const lines=[`BÁO GIÁ GIA CÔNG`,`Chi tiết: ${$('b-name').value}`,`Số lượng: ${fmt(Q.q)} chiếc`,`Đơn giá: ${vnd(Q.unit)} / chiếc (chưa VAT)`,`Thành tiền: ${vnd(Q.sub)}`,`VAT ${fmt(v('b-vat'),0)}%: ${vnd(Q.vat)}`,`TỔNG CỘNG: ${vnd(Q.tot)}`];
+ try{await navigator.clipboard.writeText(lines.join('\n'));$('b-msg').textContent='Đã sao chép.'}catch(e){$('b-msg').textContent='Không sao chép được trên trình duyệt này.'}
+});
+
+/* ---------- bulong ---------- */
+function bolt(){
+ const g=$('t-g').value,K=v('t-k'),pct=v('t-pct')/100,sel=+$('t-d').value;
+ const calc=b=>{const F=pct*proof(g,b[1])*b[3];return{F,T:K*F*b[1]/1000}};
+ const b=BOLT[sel],r=calc(b);
+ $('t-T').textContent=fmt(r.T,0)+' N·m';$('t-F').textContent=fmt(r.F/1000,1)+' kN';$('t-drill').textContent='Ø'+fmt(b[1]-b[2],1)+' mm';
+ $('t-tbl').innerHTML=`<tr><th>Cỡ ren</th><th>Lực kẹp (kN)</th><th>Mô-men (N·m)</th><th>Khoan mồi</th></tr>`+BOLT.map((x,i)=>{const c=calc(x);return`<tr${i===sel?' class="on"':''}><td>${x[0]}</td><td>${fmt(c.F/1000,1)}</td><td>${fmt(c.T,0)}</td><td>Ø${fmt(x[1]-x[2],1)}</td></tr>`}).join('');
+}
+
+/* ---------- che do cat ---------- */
+let lastOp='',lastCm='';
+function cut(){
+ const op=$('c-op').value,cm=$('c-mat').value,c=CUT[+cm];
+ if(op!==lastOp||cm!==lastCm){if(lastOp!==''){$('c-vc').value=op==='k'?Math.round(c[1]*0.6):c[1];$('c-f').value=op==='p'?c[3]:op==='k'?Math.round(c[2]*0.8*100)/100:c[2]}lastOp=op;lastCm=cm}
+ $('w-z').style.display=op==='p'?'':'none';
+ $('l-cd').textContent=op==='t'?'Đường kính phôi D (mm)':'Đường kính dao D (mm)';
+ $('l-cf').textContent=op==='p'?'Bước tiến mỗi răng fz (mm/răng)':'Bước tiến f (mm/vòng)';
+ const D=v('c-d'),Vc=v('c-vc'),max=v('c-max');
+ let n=D>0?1000*Vc/(Math.PI*D):0,lim=max>0&&n>max;if(lim)n=max;
+ const vf=op==='p'?n*v('c-f')*v('c-z'):n*v('c-f'),t=vf>0?v('c-len')/vf:0;
+ $('c-n').textContent=fmt(n,0)+' vòng/phút';$('c-vf').textContent=fmt(vf,0)+' mm/phút';
+ $('c-t').textContent=t>=1?fmt(t,1)+' phút':fmt(t*60,0)+' giây';
+ $('c-warn').textContent=lim?`Tốc độ tính ra vượt giới hạn máy nên đã lấy ${fmt(max)} vòng/phút. Vc thực tế ≈ ${fmt(Math.PI*D*n/1000,0)} m/phút.`:'';
+}
+
+/* ---------- state ---------- */
+const ids=[...document.querySelectorAll('main input[id],main select[id]')].map(e=>e.id);
+function save(){ids.forEach(i=>S.f[i]=$(i).value);try{localStorage.setItem('ckck-v1',JSON.stringify(S))}catch(e){}}
+function run(){kl();bq();bolt();cut();save()}
+document.querySelector('main').addEventListener('input',e=>{if(e.target.dataset.o==null)run()});
+document.querySelector('main').addEventListener('change',run);
+window.claude?.hot?.snapshot?.(()=>S);
+
+function route(){const h=location.hash.slice(1),t=['kl','bao-gia','bu-long','che-do-cat'].includes(h)?h:'kl';
+ document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===t));
+ document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+addEventListener('hashchange',route);
+
+function start(d){
+ let st=d&&d.f?d:null;if(!st){try{st=JSON.parse(localStorage.getItem('ckck-v1')||'null')}catch(e){}}
+ if(st&&st.f){Object.entries(st.f).forEach(([k,val])=>{if($(k)&&ids.includes(k))$(k).value=val});if(Array.isArray(st.ops))S.ops=st.ops}
+ lastOp=$('c-op').value;lastCm=$('c-mat').value;
+ drawOps();route();run();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
